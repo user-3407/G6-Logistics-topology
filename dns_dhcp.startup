@@ -1,0 +1,7 @@
+ip addr replace 10.10.12.20/24 dev eth0
+ip link set eth0 up
+ip route replace default via 10.10.12.1
+/usr/sbin/dnsmasq --conf-file=/shared/dnsmasq.conf
+if [ ! -x /usr/sbin/dnsmasq ]; then
+  nohup python3 /shared/dns_responder.py >/var/log/dns_responder.out 2>&1 &
+fi

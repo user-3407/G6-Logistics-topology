@@ -1,0 +1,17 @@
+shared/secrets.env
+*.env
+!*.env.example
+shared/certs/*.key
+shared/certs/*.pem
+shared/certs/*.p12
+shared/logs/
+shared/logs_archive/
+*.log
+*.jsonl
+eve.json
+*LAB_DIR*
+*.bak*
+*.orig
+*.tmp
+__pycache__/
+*.zip

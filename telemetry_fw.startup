@@ -1,0 +1,31 @@
+#!/bin/sh
+sysctl -w net.ipv4.ip_forward=1 >/dev/null
+sysctl -w net.ipv4.conf.all.send_redirects=0 >/dev/null
+sysctl -w net.ipv4.conf.default.send_redirects=0 >/dev/null
+
+ip addr replace 10.20.2.2/30 dev eth0
+ip addr replace 10.20.20.1/24 dev eth1
+ip link set eth0 up
+ip link set eth1 up
+
+ip route replace default via 10.20.2.1
+ip route replace 10.10.0.0/20 via 10.20.2.1
+ip route replace 10.30.0.0/16 via 10.20.2.1
+ip route replace 10.20.10.0/24 via 10.20.2.1
+
+# --- Stateful Telemetry DMZ Firewall Policy ---
+iptables -F FORWARD
+iptables -P FORWARD DROP
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# Scenario 2: Allow Fleet Trackers (10.20.10.0/24) -> Telemetry DMZ (10.20.20.0/24: MQTT Broker .10, Collector .20)
+iptables -A FORWARD -s 10.20.10.0/24 -d 10.20.20.0/24 -j ACCEPT
+
+# Scenario 6: Allow Warehouse / HQ (10.10.0.0/16) -> Telemetry DMZ (10.20.20.0/24: Tracking DB .30)
+iptables -A FORWARD -s 10.10.0.0/16 -d 10.20.20.0/24 -j ACCEPT
+
+# Allow Telemetry DMZ initiated flows back to HQ/Fleet if required
+iptables -A FORWARD -s 10.20.20.0/24 -d 10.10.0.0/16 -j ACCEPT
+iptables -A FORWARD -s 10.20.20.0/24 -d 10.20.10.0/24 -j ACCEPT
+sysctl -w net.ipv4.conf.all.rp_filter=1 >/dev/null 2>&1 || true
+iptables -C FORWARD -p icmp -m limit --limit 10/sec --burst 20 -j ACCEPT 2>/dev/null || iptables -A FORWARD -p icmp -m limit --limit 10/sec --burst 20 -j ACCEPT

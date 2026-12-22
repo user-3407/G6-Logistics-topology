@@ -1,0 +1,28 @@
+#!/bin/sh
+sysctl -w net.ipv4.ip_forward=1 >/dev/null
+sysctl -w net.ipv4.conf.all.send_redirects=0 >/dev/null
+sysctl -w net.ipv4.conf.default.send_redirects=0 >/dev/null
+
+ip addr replace 10.30.1.1/30 dev eth0
+ip addr replace 10.10.3.2/30 dev eth1
+ip addr replace 10.30.2.1/24 dev eth2
+ip link set eth0 up
+ip link set eth1 up
+ip link set eth2 up
+
+ip route replace default via 10.10.3.1
+ip route replace 10.30.1.0/30 via 10.30.1.2
+ip route replace 10.30.2.0/24 dev eth2
+
+# --- Stateful Partner DMZ Firewall Policy ---
+iptables -F FORWARD
+iptables -P FORWARD DROP
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# Scenario 4: Allow Partner Router (10.30.1.0/30) -> Partner DMZ (10.30.2.0/24 / Partner API 10.30.2.10)
+iptables -A FORWARD -s 10.30.1.0/30 -d 10.30.2.0/24 -j ACCEPT
+
+# Allow HQ internal networks (10.10.0.0/16) -> Partner DMZ (10.30.2.0/24)
+iptables -A FORWARD -s 10.10.0.0/16 -d 10.30.2.0/24 -j ACCEPT
+sysctl -w net.ipv4.conf.all.rp_filter=1 >/dev/null 2>&1 || true
+iptables -C FORWARD -p icmp -m limit --limit 10/sec --burst 20 -j ACCEPT 2>/dev/null || iptables -A FORWARD -p icmp -m limit --limit 10/sec --burst 20 -j ACCEPT

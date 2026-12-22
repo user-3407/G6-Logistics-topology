@@ -1,0 +1,6 @@
+ip addr replace 10.10.13.10/24 dev eth0
+ip link set eth0 up
+ip route replace default via 10.10.13.1
+set -a; [ -f /shared/secrets.env ] && . /shared/secrets.env; set +a
+export LAB_NODE=dispatch_server LAB_TLS_PORT=8443 LAB_USE_TLS=1
+nohup python3 /shared/https_service.py >/var/log/dispatch_server.out 2>&1 &

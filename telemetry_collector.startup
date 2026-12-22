@@ -1,0 +1,7 @@
+ip addr replace 10.20.20.20/24 dev eth0
+ip link set eth0 up
+ip route replace default via 10.20.20.1
+
+set -a; [ -f /shared/secrets.env ] && . /shared/secrets.env; set +a
+export LAB_NODE=telemetry_collector LAB_TLS_PORT=8443 LAB_USE_TLS=1
+nohup python3 /shared/https_service.py >/var/log/telemetry_collector.out 2>&1 &

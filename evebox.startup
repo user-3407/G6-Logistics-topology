@@ -1,0 +1,4 @@
+ip addr replace 10.10.12.10/24 dev eth0
+ip link set eth0 up
+ip route replace default via 10.10.12.1
+nohup python3 /shared/evebox_lite.py >/var/log/evebox.out 2>&1 &
