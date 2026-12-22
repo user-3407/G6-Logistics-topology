@@ -1,14 +1,19 @@
+# Secrets & TLS private keys (NEVER commit)
 shared/secrets.env
 *.env
 !*.env.example
 shared/certs/*.key
-shared/certs/*.pem
-shared/certs/*.p12
+*.pem
+*.p12
+
+# Runtime logs & snapshots
 shared/logs/
 shared/logs_archive/
 *.log
 *.jsonl
 eve.json
+
+# Backups, stray artifacts, caches
 *LAB_DIR*
 *.bak*
 *.orig
